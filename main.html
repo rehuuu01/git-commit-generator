@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSA Commit Message Generator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f0f;
+      --surface: #1a1a1a;
+      --surface2: #222;
+      --border: rgba(255,255,255,0.08);
+      --border2: rgba(255,255,255,0.15);
+      --text: #e8e8e8;
+      --muted: #888;
+      --hint: #555;
+      --accent: #7c6af7;
+      --accent-bg: rgba(124,106,247,0.12);
+      --accent-border: rgba(124,106,247,0.35);
+      --green: #4ade80;
+      --green-bg: rgba(74,222,128,0.1);
+      --radius: 8px;
+      --radius-lg: 12px;
+      --font-sans: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+      --font-ui: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-ui);
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2rem 1rem 4rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 680px;
+    }
+
+    header {
+      margin-bottom: 2rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 0.5px solid var(--border);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .logo-icon {
+      width: 32px; height: 32px;
+      background: var(--accent-bg);
+      border: 1px solid var(--accent-border);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+    }
+
+    h1 {
+      font-family: var(--font-sans);
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      color: var(--text);
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .section {
+      margin-bottom: 1.4rem;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--hint);
+      margin-bottom: 8px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex: 1;
+      min-width: 130px;
+    }
+
+    .field label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    input[type="text"], select {
+      background: var(--surface);
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      padding: 8px 10px;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]::placeholder { color: var(--hint); }
+
+    input[type="text"]:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    select option { background: #1a1a1a; }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag {
+      font-size: 12px;
+      padding: 4px 11px;
+      border-radius: 20px;
+      border: 0.5px solid var(--border2);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.12s;
+      user-select: none;
+      font-family: var(--font-sans);
+    }
+
+    .tag:hover { border-color: var(--accent); color: var(--text); }
+
+    .tag.active {
+      background: var(--accent-bg);
+      border-color: var(--accent);
+      color: #b8affe;
+    }
+
+    .output-section {
+      margin-top: 1.5rem;
+      border-top: 0.5px solid var(--border);
+      padding-top: 1.5rem;
+    }
+
+    .output-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--hint);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .output-box {
+      background: var(--surface);
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.25rem;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.7;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 72px;
+      position: relative;
+    }
+
+    .output-box.has-content {
+      border-color: var(--accent-border);
+    }
+
+    .commit-type { color: #f97316; }
+    .commit-scope { color: var(--accent); }
+    .commit-sep { color: var(--muted); }
+    .commit-ref { color: #facc15; }
+    .commit-msg { color: var(--text); }
+    .commit-body { color: var(--muted); font-size: 12px; }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    button {
+      font-family: var(--font-ui);
+      font-size: 13px;
+      padding: 7px 16px;
+      border-radius: var(--radius);
+      border: 0.5px solid var(--border2);
+      background: var(--surface2);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    button:hover { border-color: var(--accent); color: #b8affe; }
+    button:active { transform: scale(0.97); }
+
+    .btn-copy {
+      background: var(--accent-bg);
+      border-color: var(--accent-border);
+      color: #b8affe;
+    }
+
+    .btn-copy:hover { background: rgba(124,106,247,0.2); }
+
+    .btn-copy.success {
+      background: var(--green-bg);
+      border-color: rgba(74,222,128,0.35);
+      color: var(--green);
+    }
+
+    .placeholder-text {
+      color: var(--hint);
+      font-family: var(--font-sans);
+      font-size: 13px;
+    }
+
+    .divider {
+      height: 0.5px;
+      background: var(--border);
+      margin: 1.4rem 0;
+    }
+
+    .examples {
+      margin-top: 2rem;
+    }
+
+    .example-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--hint);
+      margin-bottom: 10px;
+    }
+
+    .example {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: border-color 0.12s;
+    }
+
+    .example:hover { border-color: var(--border2); color: var(--text); }
+
+    .example span { color: var(--accent); }
+
+    footer {
+      margin-top: 3rem;
+      text-align: center;
+      font-size: 12px;
+      color: var(--hint);
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">⌥</div>
+      <h1>dsa-commit</h1>
+    </div>
+    <p class="subtitle">Git commit message generator for DSA &amp; DP problems</p>
+  </header>
+
+  <div class="section">
+    <div class="section-label">Problem</div>
+    <div class="row">
+      <div class="field" style="flex: 3; min-width: 200px;">
+        <label>Problem name / title</label>
+        <input type="text" id="prob" placeholder="e.g. Longest Common Subsequence" />
+      </div>
+      <div class="field" style="max-width: 130px;">
+        <label>Platform</label>
+        <select id="platform">
+          <option value="">None</option>
+          <option value="LC">LeetCode</option>
+          <option value="GFG">GFG</option>
+          <option value="CF">Codeforces</option>
+          <option value="HR">HackerRank</option>
+          <option value="CSES">CSES</option>
+          <option value="ATCODER">AtCoder</option>
+        </select>
+      </div>
+      <div class="field" style="max-width: 90px;">
+        <label>Problem #</label>
+        <input type="text" id="num" placeholder="1143" />
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Topic</div>
+    <div class="tags" id="topics">
+      <span class="tag" data-val="dp">DP</span>
+      <span class="tag" data-val="dp/1d">DP · 1D</span>
+      <span class="tag" data-val="dp/2d">DP · 2D</span>
+      <span class="tag" data-val="dp/knapsack">Knapsack</span>
+      <span class="tag" data-val="dp/lcs">LCS/LIS</span>
+      <span class="tag" data-val="dp/tree">Tree DP</span>
+      <span class="tag" data-val="dp/bitmask">Bitmask DP</span>
+      <span class="tag" data-val="dp/interval">Interval DP</span>
+      <span class="tag" data-val="dp/digit">Digit DP</span>
+      <span class="tag" data-val="graphs">Graphs</span>
+      <span class="tag" data-val="binary-search">Binary Search</span>
+      <span class="tag" data-val="two-pointers">Two Pointers</span>
+      <span class="tag" data-val="sliding-window">Sliding Window</span>
+      <span class="tag" data-val="backtracking">Backtracking</span>
+      <span class="tag" data-val="greedy">Greedy</span>
+      <span class="tag" data-val="trie">Trie</span>
+      <span class="tag" data-val="heap">Heap</span>
+      <span class="tag" data-val="trees">Trees</span>
+      <span class="tag" data-val="strings">Strings</span>
+      <span class="tag" data-val="math">Math</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Approach</div>
+    <div class="tags" id="approaches">
+      <span class="tag" data-val="tabulation">Tabulation</span>
+      <span class="tag" data-val="memoization">Memoization</span>
+      <span class="tag" data-val="space-optimized">Space optimized</span>
+      <span class="tag" data-val="recursive">Recursive</span>
+      <span class="tag" data-val="iterative">Iterative</span>
+      <span class="tag" data-val="greedy-choice">Greedy choice</span>
+      <span class="tag" data-val="divide-and-conquer">Divide &amp; conquer</span>
+      <span class="tag" data-val="bfs">BFS</span>
+      <span class="tag" data-val="dfs">DFS</span>
+      <span class="tag" data-val="dijkstra">Dijkstra</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Difficulty</div>
+    <div class="tags" id="difficulties">
+      <span class="tag" data-val="easy">Easy</span>
+      <span class="tag" data-val="medium">Medium</span>
+      <span class="tag" data-val="hard">Hard</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Meta</div>
+    <div class="row">
+      <div class="field" style="max-width: 180px;">
+        <label>Commit type</label>
+        <select id="ctype">
+          <option value="solve">solve</option>
+          <option value="feat">feat</option>
+          <option value="add">add</option>
+          <option value="fix">fix (wrong answer)</option>
+          <option value="refactor">refactor</option>
+          <option value="perf">perf (optimized)</option>
+          <option value="docs">docs</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Optional note (complexity, insight…)</label>
+        <input type="text" id="note" placeholder="e.g. O(n²) time, O(n) space" />
+      </div>
+    </div>
+  </div>
+
+  <div class="output-section">
+    <div class="output-label">
+      <span>Generated commit</span>
+    </div>
+    <div class="output-box" id="output">
+      <span class="placeholder-text">Fill in the fields above to generate your commit message…</span>
+    </div>
+    <div class="actions">
+      <button id="copy-btn" class="btn-copy" onclick="copyMsg()">Copy to clipboard</button>
+      <button onclick="reset()">Reset</button>
+    </div>
+  </div>
+
+  <div class="examples">
+    <div class="example-title">Examples — click to load</div>
+    <div class="example" onclick="loadExample('solve','dp/knapsack','LC','416','Partition Equal Subset Sum','tabulation','medium','O(n×sum) time, O(sum) space')">
+      <span>solve(dp/knapsack):</span> [LC 416] Partition Equal Subset Sum
+    </div>
+    <div class="example" onclick="loadExample('perf','dp/lcs','LC','1143','Longest Common Subsequence','space-optimized','medium','reduced to O(min(m,n)) space')">
+      <span>perf(dp/lcs):</span> [LC 1143] Longest Common Subsequence
+    </div>
+    <div class="example" onclick="loadExample('solve','dp/bitmask','CF','','Travelling Salesman Problem','memoization','hard','O(2^n × n²) bitmask DP')">
+      <span>solve(dp/bitmask):</span> Travelling Salesman Problem
+    </div>
+    <div class="example" onclick="loadExample('fix','binary-search','LC','33','Search in Rotated Sorted Array','iterative','medium','off-by-one in mid condition')">
+      <span>fix(binary-search):</span> [LC 33] Search in Rotated Sorted Array
+    </div>
+  </div>
+
+  <footer>built for DSA grinders · conventional commits style</footer>
+
+</div>
+
+<script>
+  let selTopic = '', selApproach = '', selDiff = '';
+
+  function setupTags(groupId, setter) {
+    document.getElementById(groupId).querySelectorAll('.tag').forEach(t => {
+      t.onclick = () => {
+        const already = t.classList.contains('active');
+        document.getElementById(groupId).querySelectorAll('.tag').forEach(x => x.classList.remove('active'));
+        if (!already) { t.classList.add('active'); setter(t.dataset.val); }
+        else setter('');
+        generate();
+      };
+    });
+  }
+
+  setupTags('topics', v => selTopic = v);
+  setupTags('approaches', v => selApproach = v);
+  setupTags('difficulties', v => selDiff = v);
+
+  ['prob','num','note'].forEach(id => document.getElementById(id).addEventListener('input', generate));
+  document.getElementById('platform').addEventListener('change', generate);
+  document.getElementById('ctype').addEventListener('change', generate);
+
+  function generate() {
+    const prob = document.getElementById('prob').value.trim();
+    const platform = document.getElementById('platform').value;
+    const num = document.getElementById('num').value.trim();
+    const ctype = document.getElementById('ctype').value;
+    const note = document.getElementById('note').value.trim();
+    const out = document.getElementById('output');
+
+    if (!prob && !selTopic) {
+      out.innerHTML = '<span class="placeholder-text">Fill in the fields above to generate your commit message…</span>';
+      out.classList.remove('has-content');
+      return;
+    }
+
+    const scope = selTopic || 'dsa';
+    let ref = '';
+    if (platform && num) ref = `[${platform} ${num}] `;
+    else if (platform && !num) ref = `[${platform}] `;
+    else if (!platform && num) ref = `[#${num}] `;
+
+    const probPart = prob || 'problem';
+    const bodyParts = [];
+    if (selDiff) bodyParts.push(`difficulty: ${selDiff}`);
+    if (selApproach) bodyParts.push(`approach: ${selApproach}`);
+    if (note) bodyParts.push(note);
+
+    let html = `<span class="commit-type">${ctype}</span><span class="commit-sep">(</span><span class="commit-scope">${scope}</span><span class="commit-sep">): </span>`;
+    if (ref) html += `<span class="commit-ref">${ref}</span>`;
+    html += `<span class="commit-msg">${probPart}</span>`;
+    if (bodyParts.length) {
+      html += `\n\n<span class="commit-body">${bodyParts.join('\n')}</span>`;
+    }
+
+    out.innerHTML = html;
+    out.classList.add('has-content');
+  }
+
+  function getRawText() {
+    const prob = document.getElementById('prob').value.trim();
+    const platform = document.getElementById('platform').value;
+    const num = document.getElementById('num').value.trim();
+    const ctype = document.getElementById('ctype').value;
+    const note = document.getElementById('note').value.trim();
+    const scope = selTopic || 'dsa';
+    let ref = '';
+    if (platform && num) ref = `[${platform} ${num}] `;
+    else if (platform && !num) ref = `[${platform}] `;
+    else if (!platform && num) ref = `[#${num}] `;
+    const probPart = prob || 'problem';
+    const bodyParts = [];
+    if (selDiff) bodyParts.push(`difficulty: ${selDiff}`);
+    if (selApproach) bodyParts.push(`approach: ${selApproach}`);
+    if (note) bodyParts.push(note);
+    let msg = `${ctype}(${scope}): ${ref}${probPart}`;
+    if (bodyParts.length) msg += '\n\n' + bodyParts.join('\n');
+    return msg;
+  }
+
+  function copyMsg() {
+    if (!document.getElementById('output').classList.contains('has-content')) return;
+    navigator.clipboard.writeText(getRawText()).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.textContent = 'Copied!';
+      btn.classList.add('success');
+      setTimeout(() => { btn.textContent = 'Copy to clipboard'; btn.classList.remove('success'); }, 1800);
+    });
+  }
+
+  function reset() {
+    document.getElementById('prob').value = '';
+    document.getElementById('num').value = '';
+    document.getElementById('note').value = '';
+    document.getElementById('platform').value = '';
+    document.getElementById('ctype').value = 'solve';
+    ['topics','approaches','difficulties'].forEach(g => {
+      document.getElementById(g).querySelectorAll('.tag').forEach(t => t.classList.remove('active'));
+    });
+    selTopic = ''; selApproach = ''; selDiff = '';
+    generate();
+  }
+
+  function setTag(groupId, val, setter) {
+    document.getElementById(groupId).querySelectorAll('.tag').forEach(t => {
+      t.classList.remove('active');
+      if (t.dataset.val === val) t.classList.add('active');
+    });
+    setter(val);
+  }
+
+  function loadExample(ctype, topic, platform, num, prob, approach, diff, note) {
+    document.getElementById('ctype').value = ctype;
+    document.getElementById('prob').value = prob;
+    document.getElementById('platform').value = platform;
+    document.getElementById('num').value = num;
+    document.getElementById('note').value = note;
+    setTag('topics', topic, v => selTopic = v);
+    setTag('approaches', approach, v => selApproach = v);
+    setTag('difficulties', diff, v => selDiff = v);
+    generate();
+  }
+</script>
+</body>
+</html>
